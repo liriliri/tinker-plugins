@@ -21,7 +21,9 @@ Download and install TINKER from `https://tinker.liriliri.io/`, then run `npm i 
 
 Versions are managed by the bundled fnm binary. Node installs live under fnm’s data directory (typically `~/.local/share/fnm`). For terminal `node` to follow the default version, use **Set up terminal** in the toolbar (links fnm under `~/.tinker/tinker-node-manager/bin` and writes init into your shell rc), then open a new terminal.
 
-Shell targets: **zsh** → `~/.zshrc`, **bash** → `~/.bashrc`, **fish** → `~/.config/fish/config.fish`, **Windows** → PowerShell profile (`Documents/PowerShell/Microsoft.PowerShell_profile.ps1`, or Windows PowerShell’s profile if that is the one already present).
+Shell targets: **zsh** → `~/.zshrc`, **bash** → `~/.bashrc`, **fish** → `~/.config/fish/config.fish`.
+
+On **Windows** the plugin writes the init to every terminal it can find on the machine: Windows PowerShell (`Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1`), PowerShell 7 when it is installed (`Documents/PowerShell/Microsoft.PowerShell_profile.ps1`), and Git Bash when it is installed (`~/.bashrc`). `cmd.exe` has no profile file, so it is not supported.
 
 ## Usage
 

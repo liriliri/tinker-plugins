@@ -17,7 +17,7 @@
   "refresh": "Refresh",
   "refreshed": "Refreshed",
   "setupShell": "Set up terminal",
-  "setupShellConfirm": "Write fnm init to {{rcPath}}, then open a new terminal to apply",
+  "setupShellConfirm": "Write fnm init to the following files, then open a new terminal to apply:\n{{rcPaths}}",
   "setupShellConfirmAction": "Add to shell",
   "shellConfigured": "Configured — open a new terminal",
   "defaultSet": "Default updated",

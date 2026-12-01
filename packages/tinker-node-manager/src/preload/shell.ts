@@ -5,13 +5,20 @@ import path from 'node:path'
 import contain from 'licia/contain'
 import endWith from 'licia/endWith'
 import isWindows from 'licia/isWindows'
+import map from 'licia/map'
 import rtrim from 'licia/rtrim'
+import some from 'licia/some'
 import type { IShellSetupPreview, IShellSetupResult } from '../common/types'
 import { getFnmBinaryPath } from './fnm'
 
 const BEGIN = '# >>> tinker-node-manager >>>'
 const END = '# <<< tinker-node-manager <<<'
 const STABLE_DIR = path.join(homedir(), '.tinker', 'tinker-node-manager', 'bin')
+
+interface IShellTarget {
+  shell: string
+  rcPath: string
+}
 
 function shellName(shellPath: string) {
   const base = path.basename(shellPath).toLowerCase()
@@ -32,6 +39,58 @@ function detectShell() {
   return fromEnv ? name : 'zsh'
 }
 
+function envDir(key: string, fallback = '') {
+  return process.env[key] || fallback
+}
+
+function candidatePaths(base: string, rest: string[]) {
+  if (!base) return []
+  return [path.join(base, ...rest)]
+}
+
+function detectPwsh() {
+  const candidates = [
+    ...candidatePaths(envDir('LOCALAPPDATA'), [
+      'Microsoft',
+      'WindowsApps',
+      'pwsh.exe',
+    ]),
+    ...candidatePaths(envDir('ProgramFiles', 'C:\\Program Files'), [
+      'PowerShell',
+      '7',
+      'pwsh.exe',
+    ]),
+    ...candidatePaths(envDir('ProgramFiles(x86)', 'C:\\Program Files (x86)'), [
+      'PowerShell',
+      '7',
+      'pwsh.exe',
+    ]),
+  ]
+  return some(candidates, existsSync)
+}
+
+function detectGitBash() {
+  const candidates = [
+    ...candidatePaths(envDir('ProgramFiles', 'C:\\Program Files'), [
+      'Git',
+      'bin',
+      'bash.exe',
+    ]),
+    ...candidatePaths(envDir('ProgramFiles(x86)', 'C:\\Program Files (x86)'), [
+      'Git',
+      'bin',
+      'bash.exe',
+    ]),
+    ...candidatePaths(envDir('LOCALAPPDATA'), [
+      'Programs',
+      'Git',
+      'bin',
+      'bash.exe',
+    ]),
+  ]
+  return some(candidates, existsSync)
+}
+
 function resolvePowerShellProfile(home: string) {
   const docs = path.join(home, 'Documents')
   const pwsh = path.join(docs, 'PowerShell', 'Microsoft.PowerShell_profile.ps1')
@@ -44,12 +103,51 @@ function resolvePowerShellProfile(home: string) {
   return pwsh
 }
 
+function windowsPowerShellProfile(home: string) {
+  return path.join(
+    home,
+    'Documents',
+    'WindowsPowerShell',
+    'Microsoft.PowerShell_profile.ps1',
+  )
+}
+
+function pwshProfile(home: string) {
+  return path.join(
+    home,
+    'Documents',
+    'PowerShell',
+    'Microsoft.PowerShell_profile.ps1',
+  )
+}
+
 function resolveRcPath(shell: string, home: string) {
   if (shell === 'powershell') return resolvePowerShellProfile(home)
   if (shell === 'zsh') return path.join(home, '.zshrc')
   if (shell === 'fish') return path.join(home, '.config', 'fish', 'config.fish')
   if (shell === 'bash') return path.join(home, '.bashrc')
   return path.join(home, '.profile')
+}
+
+function resolveWindowsTargets(home: string): IShellTarget[] {
+  const targets: IShellTarget[] = [
+    { shell: 'powershell', rcPath: windowsPowerShellProfile(home) },
+  ]
+  if (detectPwsh()) {
+    targets.push({ shell: 'powershell', rcPath: pwshProfile(home) })
+  }
+  if (detectGitBash()) {
+    targets.push({ shell: 'bash', rcPath: path.join(home, '.bashrc') })
+  }
+  return targets
+}
+
+function resolveTargets(home: string): IShellTarget[] {
+  if (!isWindows) {
+    const shell = detectShell()
+    return [{ shell, rcPath: resolveRcPath(shell, home) }]
+  }
+  return resolveWindowsTargets(home)
 }
 
 function quotePwsh(filePath: string) {
@@ -62,6 +160,10 @@ function buildInitBlock(shell: string, fnmBin: string) {
     body = `(& ${quotePwsh(fnmBin)} env --shell powershell) | Out-String | Invoke-Expression`
   } else if (shell === 'fish') {
     body = `${JSON.stringify(fnmBin)} env --shell fish | source`
+  } else if (shell === 'bash') {
+    body = `eval "$(${JSON.stringify(fnmBin)} env --shell bash)"`
+  } else if (shell === 'zsh') {
+    body = `eval "$(${JSON.stringify(fnmBin)} env --shell zsh)"`
   } else {
     body = `eval "$(${JSON.stringify(fnmBin)} env)"`
   }
@@ -102,32 +204,38 @@ async function installStableFnm(source: string) {
 
 export function getShellSetupPreview(): IShellSetupPreview {
   const home = homedir()
-  const shell = detectShell()
+  const targets = resolveTargets(home)
   return {
-    shell,
-    rcPath: resolveRcPath(shell, home),
+    shell: targets[0].shell,
+    rcPath: targets[0].rcPath,
+    rcPaths: map(targets, (target) => target.rcPath),
   }
 }
 
 export async function setupShellEnv(): Promise<IShellSetupResult> {
   const source = getFnmBinaryPath()
-  const preview = getShellSetupPreview()
+  const home = homedir()
+  const targets = resolveTargets(home)
   const fnmPath = await installStableFnm(source)
-  const block = buildInitBlock(preview.shell, fnmPath)
 
-  await fs.mkdir(path.dirname(preview.rcPath), { recursive: true })
+  for (const target of targets) {
+    const block = buildInitBlock(target.shell, fnmPath)
+    await fs.mkdir(path.dirname(target.rcPath), { recursive: true })
 
-  let existing = ''
-  try {
-    existing = await fs.readFile(preview.rcPath, 'utf8')
-  } catch {
-    existing = ''
+    let existing = ''
+    try {
+      existing = await fs.readFile(target.rcPath, 'utf8')
+    } catch {
+      existing = ''
+    }
+
+    await fs.writeFile(target.rcPath, upsertBlock(existing, block), 'utf8')
   }
 
-  await fs.writeFile(preview.rcPath, upsertBlock(existing, block), 'utf8')
-
   return {
-    ...preview,
+    shell: targets[0].shell,
+    rcPath: targets[0].rcPath,
+    rcPaths: map(targets, (target) => target.rcPath),
     fnmPath,
   }
 }

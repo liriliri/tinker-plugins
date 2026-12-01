@@ -12,7 +12,7 @@ const ShellSetupDialog = observer(() => {
       open={Boolean(preview)}
       title={t('setupShell')}
       description={t('setupShellConfirm', {
-        rcPath: preview?.rcPath ?? '',
+        rcPaths: preview?.rcPaths.join('\n') ?? '',
       })}
       cancelLabel={t('cancel')}
       confirmLabel={t('setupShellConfirmAction')}

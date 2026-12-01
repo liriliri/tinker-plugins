@@ -5,8 +5,8 @@ import {
   listVersions,
   setDefaultVersion,
   uninstallVersion,
-} from '../lib/fnm'
-import { getShellSetupPreview, setupShellEnv } from '../lib/shell'
+} from './fnm'
+import { getShellSetupPreview, setupShellEnv } from './shell'
 import type {
   INodeVersion,
   IRemoteVersion,

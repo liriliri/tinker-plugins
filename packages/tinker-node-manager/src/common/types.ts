@@ -25,6 +25,7 @@ export interface IVersionEntry {
 export interface IShellSetupPreview {
   shell: string
   rcPath: string
+  rcPaths: string[]
 }
 
 export interface IShellSetupResult extends IShellSetupPreview {
