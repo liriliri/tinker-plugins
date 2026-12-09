@@ -29,6 +29,7 @@ function readAudioDataUrl(filePath: string, mimeType: string): string {
 }
 
 async function copyAudio(srcPath: string, destPath: string) {
+  await fsp.mkdir(path.dirname(destPath), { recursive: true })
   await fsp.copyFile(srcPath, destPath)
 }
 
@@ -65,8 +66,8 @@ const api = {
     return setSelectedModelId(id)
   },
 
-  getDownloadItem(modelId: string) {
-    return getDownloadItem(modelId)
+  getDownloadItem(modelId: string, source?: DownloadSource) {
+    return getDownloadItem(modelId, source)
   },
 
   resolveDownloadSaveDir(item: DownloadItem): string {

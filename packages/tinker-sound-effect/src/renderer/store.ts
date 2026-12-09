@@ -15,6 +15,7 @@ import BaseStore, { storage } from 'tinker-share/store/Base'
 import { errorMessage } from 'tinker-share/lib/util'
 import { DEFAULT_MODEL_ID } from '../common/catalog'
 import type { DownloadSource, ModelStatus } from '../common/types'
+import { createMcpApi } from './mcp'
 import type { AudioItem, GenerateTask } from './types'
 
 const STORAGE_TEXT = 'text'
@@ -27,7 +28,14 @@ function storedStr(key: string, fallback = '') {
   return isStr(value) ? value : fallback
 }
 
-class Store extends BaseStore {
+interface TaskWaiter {
+  resolve: (item: AudioItem) => void
+  reject: (err: unknown) => void
+}
+
+export class Store extends BaseStore {
+  readonly mcp = createMcpApi(() => this)
+
   text = storedStr(
     STORAGE_TEXT,
     'A wooden door creaks open slowly in a quiet hallway',
@@ -49,12 +57,15 @@ class Store extends BaseStore {
 
   private cancelRequested = false
   private running = false
+  private taskWaiters = new Map<string, TaskWaiter>()
 
   constructor() {
     super()
     makeAutoObservable(this, {
+      mcp: false,
       cancelRequested: false,
       running: false,
+      taskWaiters: false,
     } as Record<string, false>)
   }
 
@@ -146,6 +157,19 @@ class Store extends BaseStore {
     storage.set(STORAGE_NEGATIVE, text)
   }
 
+  applyDraft(draft: {
+    text: string
+    durationSec: number
+    negativePrompt: string
+  }) {
+    // MCP runs mirror the request in the UI without touching saved drafts or preferences.
+    runInAction(() => {
+      this.text = draft.text
+      this.durationSec = draft.durationSec
+      this.negativePrompt = draft.negativePrompt
+    })
+  }
+
   async load() {
     try {
       const [models, settings, hasTranslatePlugin] = await Promise.all([
@@ -167,7 +191,7 @@ class Store extends BaseStore {
   selectModel(id: string) {
     this.selectedModelId = id
     void soundEffect.setSelectedModelId(id)
-    this.models = soundEffect.listModels()
+    this.refreshModels()
   }
 
   setDownloadSource(source: DownloadSource) {
@@ -179,7 +203,7 @@ class Store extends BaseStore {
     const model = this.selectedModel
     if (!model || this.isDownloading) return
 
-    this.models = soundEffect.listModels()
+    this.refreshModels()
     if (this.selectedModel?.installed) return
 
     runInAction(() => {
@@ -187,30 +211,57 @@ class Store extends BaseStore {
     })
 
     try {
-      const item = soundEffect.getDownloadItem(model.id)
-      await tinker.openPlugin('tinker-downloader')
-      await tinker.callMcpTool('tinker-downloader', 'add', {
-        url: item.url,
-        fileName: item.fileName,
-        saveDir: soundEffect.resolveDownloadSaveDir(item),
-      })
-      soundEffect.setSelectedModelId(model.id)
+      await this.downloadModel(this.selectedModelId)
       runInAction(() => {
-        this.selectedModelId = model.id
-        this.models = soundEffect.listModels()
+        this.refreshModels()
         this.isDownloading = false
       })
     } catch (err) {
       runInAction(() => {
         this.showError(errorMessage(err))
         this.isDownloading = false
-        this.models = soundEffect.listModels()
+        this.refreshModels()
       })
     }
   }
 
-  createTask() {
+  async downloadModel(modelId: string, source?: DownloadSource) {
+    const model = find(this.refreshModels(), (m) => m.id === modelId)
+    if (!model) throw new Error(`Unknown model: ${modelId}`)
+    if (model.installed) {
+      return {
+        modelId,
+        installed: true,
+        queued: false,
+      }
+    }
+
+    const item = soundEffect.getDownloadItem(modelId, source)
+    const saveDir = soundEffect.resolveDownloadSaveDir(item)
+    await tinker.openPlugin('tinker-downloader')
+    await tinker.callMcpTool('tinker-downloader', 'add', {
+      url: item.url,
+      fileName: item.fileName,
+      saveDir,
+    })
+
+    return {
+      modelId,
+      installed: false,
+      queued: true,
+      url: item.url,
+      fileName: item.fileName,
+      saveDir,
+    }
+  }
+
+  refreshModels() {
     this.models = soundEffect.listModels()
+    return this.models
+  }
+
+  createTask() {
+    this.refreshModels()
     if (isStrBlank(this.text)) return
     if (!this.selectedModel?.installed) {
       this.showError('modelsRequired')
@@ -219,14 +270,67 @@ class Store extends BaseStore {
     }
     if (!this.canGenerate) return
 
+    void this.enqueueTask(this.text).catch(() => undefined)
+  }
+
+  enqueueTask(
+    text: string,
+    options: {
+      durationSec?: number
+      negativePrompt?: string
+      modelId?: string
+    } = {},
+  ): Promise<AudioItem> {
     const task: GenerateTask = {
       id: uuid(),
-      text: trim(this.text),
+      text: trim(text),
       status: 'wait',
+      durationSec: options.durationSec,
+      negativePrompt: options.negativePrompt,
+      modelId: options.modelId,
     }
+
+    const done = new Promise<AudioItem>((resolve, reject) => {
+      this.taskWaiters.set(task.id, { resolve, reject })
+    })
+
     this.tasks = [...this.tasks, task]
     this.toastOpen = false
-    void this.processQueue()
+    void this.processQueue().catch(() => undefined)
+
+    return done
+  }
+
+  findReadyModel(modelId: string): ModelStatus {
+    const model = find(this.refreshModels(), (m) => m.id === modelId)
+    if (!model) {
+      throw new Error(
+        `Unknown model: ${modelId}. Call list_models for valid ids.`,
+      )
+    }
+    if (!model.installed) {
+      throw new Error(
+        `Model is not installed: ${modelId}. Call download_model first.`,
+      )
+    }
+    return model
+  }
+
+  async generateAudio(options: {
+    text: string
+    durationSec?: number
+    negativePrompt?: string
+    model?: ModelStatus
+  }): Promise<AudioItem> {
+    const text = trim(options.text)
+    if (isStrBlank(text)) throw new Error('text is required')
+
+    const model = options.model || this.findReadyModel(this.selectedModelId)
+    return this.enqueueTask(text, {
+      durationSec: options.durationSec,
+      negativePrompt: options.negativePrompt,
+      modelId: model.id,
+    })
   }
 
   private async processQueue() {
@@ -245,11 +349,11 @@ class Store extends BaseStore {
         try {
           const result = await soundEffect.generate({
             text: task.text,
-            modelId: this.selectedModelId,
-            durationSec: this.durationSec,
-            negativePrompt: isStrBlank(this.negativePrompt)
+            modelId: task.modelId || this.selectedModelId,
+            durationSec: task.durationSec ?? this.durationSec,
+            negativePrompt: isStrBlank(task.negativePrompt ?? '')
               ? undefined
-              : this.negativePrompt,
+              : task.negativePrompt,
           })
 
           const audioUrl = soundEffect.readAudioDataUrl(
@@ -267,6 +371,7 @@ class Store extends BaseStore {
             this.audios = [item, ...this.audios]
             this.tasks = this.tasks.slice(1)
           })
+          this.resolveTask(task.id, item)
         } catch (err) {
           const cancelled =
             this.cancelRequested ||
@@ -277,6 +382,7 @@ class Store extends BaseStore {
             if (!cancelled) this.showError(errorMessage(err))
             this.tasks = this.tasks.slice(1)
           })
+          this.rejectTask(task.id, err)
         } finally {
           this.cancelRequested = false
         }
@@ -289,6 +395,14 @@ class Store extends BaseStore {
   cancelGenerate() {
     this.cancelRequested = true
     soundEffect.cancelGenerate()
+
+    const pending = this.tasks.filter((t) => t.status === 'wait')
+    if (pending.length === 0) return
+
+    this.tasks = this.tasks.filter((t) => t.status !== 'wait')
+    for (const task of pending) {
+      this.rejectTask(task.id, new Error('cancelled'))
+    }
   }
 
   async removeAudio(id: string) {
@@ -307,6 +421,27 @@ class Store extends BaseStore {
     })
     if (canceled || !filePath) return
     await soundEffect.saveAudio(item.audioPath, filePath)
+  }
+
+  async saveAudioTo(id: string, filePath: string) {
+    const item = find(this.audios, (a) => a.id === id)
+    if (!item) throw new Error(`Audio not found: ${id}`)
+    await soundEffect.saveAudio(item.audioPath, filePath)
+    return filePath
+  }
+
+  private resolveTask(id: string, item: AudioItem) {
+    const waiter = this.taskWaiters.get(id)
+    if (!waiter) return
+    this.taskWaiters.delete(id)
+    waiter.resolve(item)
+  }
+
+  private rejectTask(id: string, err: unknown) {
+    const waiter = this.taskWaiters.get(id)
+    if (!waiter) return
+    this.taskWaiters.delete(id)
+    waiter.reject(err)
   }
 }
 

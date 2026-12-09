@@ -11,4 +11,7 @@ export interface GenerateTask {
   id: string
   text: string
   status: TaskStatus
+  durationSec?: number
+  negativePrompt?: string
+  modelId?: string
 }

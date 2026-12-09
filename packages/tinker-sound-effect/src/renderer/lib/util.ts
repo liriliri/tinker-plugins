@@ -1,25 +1,10 @@
 import contain from 'licia/contain'
-
-const I18N_ERROR_KEYS = [
-  'emptyText',
-  'noAudioData',
-  'runtimeMissing',
-  'modelsRequired',
-  'modelUnsupported',
-  'modelMissing',
-  'generateFailed',
-  'engineStartTimeout',
-  'textTooLong',
-  'cancelled',
-  'portUnavailable',
-  'translateMissing',
-  'translateFailed',
-] as const
+import { ERROR_CODES } from '../../common/errors'
 
 export function resolveErrorLabel(
   t: (key: string) => string,
   error: string,
 ): string {
   const key = error.split(':')[0]
-  return contain(I18N_ERROR_KEYS, key) ? t(key) : error
+  return contain(ERROR_CODES, key) ? t(key) : error
 }

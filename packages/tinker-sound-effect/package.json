@@ -1,6 +1,6 @@
 {
   "name": "tinker-sound-effect",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local sound effect generation plugin for TINKER (audio.cpp)",
   "files": [
     "dist/",
@@ -35,6 +35,86 @@
       "zh-CN": {
         "name": "音效生成",
         "description": "使用 audio.cpp 在本地根据文本生成音效"
+      }
+    },
+    "mcp": {
+      "tools": {
+        "list_models": {
+          "description": "List the available Stable Audio SFX models with their install status. Call this before generate to check whether a model is ready.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "download_model": {
+          "description": "Queue a model download through the Tinker downloader plugin. The download runs in the background; poll list_models until installed is true. The source applies to this download only and does not change the saved preference.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "model_id": {
+                "type": "string",
+                "description": "Model id to download (default: the currently selected model)"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "modelscope",
+                  "huggingface",
+                  "mirror"
+                ],
+                "description": "Download source (default: modelscope)"
+              }
+            }
+          }
+        },
+        "generate": {
+          "description": "Generate a sound effect locally from an English text description and return the WAV file path. The model must be installed first. The plugin UI mirrors the request, but saved drafts and preferences are left unchanged.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Sound description in English (e.g. 'A wooden door creaks open slowly in a quiet hallway')"
+              },
+              "duration_sec": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "description": "Audio duration in seconds (default 8)"
+              },
+              "negative_prompt": {
+                "type": "string",
+                "description": "Optional sounds to avoid"
+              },
+              "model_id": {
+                "type": "string",
+                "description": "Model id (default: the currently selected model)"
+              },
+              "output_path": {
+                "type": "string",
+                "description": "Optional absolute path to copy the generated WAV to"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "list_audios": {
+          "description": "List the sound effects generated in the current session with their file paths.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "cancel_generate": {
+          "description": "Cancel the running sound effect generation and drop any queued tasks.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
       }
     }
   },

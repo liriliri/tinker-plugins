@@ -70,13 +70,16 @@ export function setSelectedModelId(id: string) {
   return updateState({ selectedModelId: id })
 }
 
-export function getDownloadItem(modelId: string): DownloadItem {
+export function getDownloadItem(
+  modelId: string,
+  source?: DownloadSource,
+): DownloadItem {
   const model = findModel(modelId)
   if (!model) throw new Error('modelUnsupported')
   const state = loadState()
   return {
     id: model.id,
-    url: modelDownloadUrl(model, state.downloadSource),
+    url: modelDownloadUrl(model, source || state.downloadSource),
     fileName: modelFileName(model),
     relativeDir: modelRelativeDir(model),
   }
