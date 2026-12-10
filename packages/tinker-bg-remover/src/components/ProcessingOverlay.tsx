@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite'
-import { Eraser } from 'lucide-react'
+import { Eraser, Scissors } from 'lucide-react'
 import className from 'licia/className'
 import { useTranslation } from 'react-i18next'
 import store from '../store'
@@ -8,10 +8,12 @@ import { tw } from '../theme'
 const ProcessingOverlay = observer(() => {
   const { t } = useTranslation()
   const progress = store.progress
+  const Icon = store.mode === 'chroma' ? Scissors : Eraser
   const downloading = progress?.stage === 'download' && progress.total > 0
   const percent = downloading
     ? Math.min(100, Math.round((progress.current / progress.total) * 100))
     : 0
+  const barStyle = { width: `${percent}%` }
 
   return (
     <div
@@ -27,7 +29,7 @@ const ProcessingOverlay = observer(() => {
             tw.overlay.ring,
           )}
         />
-        <Eraser className={className('w-5 h-5', tw.overlay.icon)} />
+        <Icon className={className('w-5 h-5', tw.overlay.icon)} />
       </div>
       {downloading && (
         <div className="flex flex-col items-center gap-1.5">
@@ -42,7 +44,7 @@ const ProcessingOverlay = observer(() => {
                 'h-full transition-[width] duration-200',
                 tw.overlay.progressBar,
               )}
-              style={{ width: `${percent}%` }}
+              style={barStyle}
             />
           </div>
           <span className={className('text-xs', tw.overlay.text)}>

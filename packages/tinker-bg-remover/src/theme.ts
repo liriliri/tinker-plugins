@@ -6,12 +6,13 @@ export const tw = {
   },
 
   text: {
-    muted: 'text-neutral-400 dark:text-neutral-400',
+    muted: 'text-neutral-400',
+    value: 'text-neutral-500 dark:text-neutral-300',
   },
 
   button: {
     primary: {
-      default: 'bg-teal-500 dark:bg-teal-500 text-white dark:text-white',
+      default: 'bg-teal-500 text-white',
       hover: 'hover:bg-teal-600 dark:hover:bg-teal-400 active:scale-[0.97]',
       disabled:
         'bg-neutral-200 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-600 cursor-not-allowed',
@@ -21,6 +22,13 @@ export const tw = {
         'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-200',
       hover:
         'hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-[0.97]',
+    },
+    icon: {
+      default:
+        'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-300',
+      hover: 'hover:bg-neutral-200 dark:hover:bg-neutral-700',
+      active:
+        'bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-300',
     },
   },
 
@@ -38,8 +46,8 @@ export const tw = {
   overlay: {
     processing: 'bg-neutral-900/30 dark:bg-black/50 backdrop-blur-sm',
     ring: 'border-teal-400/30 dark:border-teal-400/30',
-    icon: 'text-white dark:text-white',
-    text: 'text-white/90 dark:text-white/90',
+    icon: 'text-white',
+    text: 'text-white/90',
     progressTrack: 'bg-white/30 dark:bg-white/20',
     progressBar: 'bg-teal-400 dark:bg-teal-300',
   },
@@ -60,8 +68,17 @@ export const tw = {
     dot: 'bg-teal-500 dark:bg-teal-400',
   },
 
+  range: {
+    input: 'range-input w-full',
+  },
+
   border: {
     sidebar: 'border-neutral-200 dark:border-neutral-800',
+    swatch: 'border-neutral-300 dark:border-neutral-600',
+  },
+
+  cursor: {
+    pick: 'cursor-crosshair',
   },
 
   divider: 'bg-neutral-200 dark:bg-neutral-700',

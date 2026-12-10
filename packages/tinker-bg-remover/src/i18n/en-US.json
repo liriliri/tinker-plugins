@@ -1,11 +1,24 @@
 {
+  "mode": "Mode",
+  "mode_ai": "AI Cutout",
+  "mode_chroma": "Green Screen",
   "model": "Model",
   "openImage": "Open Image",
   "removeBackground": "Remove Background",
+  "chromaRemove": "Remove Green Screen",
   "save": "Save",
-  "reset": "Reset",
   "dropHint": "Drop image here or click to open",
   "model_small": "Fast",
   "model_medium": "Balanced",
-  "downloadingModel": "Downloading model"
+  "downloadingModel": "Downloading model",
+  "keyColor": "Key color",
+  "detectColor": "Detect key color",
+  "pickColor": "Pick color from screen",
+  "tolerance": "Tolerance",
+  "softness": "Softness",
+  "decontaminate": "Edge color",
+  "spill": "Spill",
+  "edgeRefine": "Edge refine",
+  "shrink": "Shrink",
+  "feather": "Feather"
 }

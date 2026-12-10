@@ -33,6 +33,15 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
   return bytesToDataUrl(new Uint8Array(buffer), 'result.png')
 }
 
+function loadImageElement(inputDataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = inputDataUrl
+  })
+}
+
 export function toPng(inputDataUrl: string): Promise<string> {
   const parsed = dataUrl.parse(inputDataUrl)
 
@@ -40,23 +49,51 @@ export function toPng(inputDataUrl: string): Promise<string> {
     return Promise.resolve(inputDataUrl)
   }
 
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => {
-      const canvas = document.createElement('canvas')
-      canvas.width = img.width
-      canvas.height = img.height
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        reject(new Error('Failed to get canvas 2d context'))
-        return
-      }
-      ctx.drawImage(img, 0, 0)
-      resolve(canvas.toDataURL('image/png'))
-      canvas.width = 0
-      canvas.height = 0
+  return loadImageElement(inputDataUrl).then((img) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = img.width
+    canvas.height = img.height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      throw new Error('Failed to get canvas 2d context')
     }
-    img.onerror = reject
-    img.src = inputDataUrl
+    ctx.drawImage(img, 0, 0)
+    const url = canvas.toDataURL('image/png')
+    canvas.width = 0
+    canvas.height = 0
+    return url
   })
+}
+
+/** Decode an image into raw pixels, which the chroma keyer works on. */
+export async function loadImageData(inputDataUrl: string): Promise<ImageData> {
+  const img = await loadImageElement(inputDataUrl)
+  const canvas = document.createElement('canvas')
+  canvas.width = img.width
+  canvas.height = img.height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) {
+    throw new Error('Failed to get canvas 2d context')
+  }
+  ctx.drawImage(img, 0, 0)
+  const imageData = ctx.getImageData(0, 0, img.width, img.height)
+  canvas.width = 0
+  canvas.height = 0
+  return imageData
+}
+
+/** Encode raw pixels back into a PNG data url. */
+export function imageDataToDataUrl(imageData: ImageData): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = imageData.width
+  canvas.height = imageData.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    throw new Error('Failed to get canvas 2d context')
+  }
+  ctx.putImageData(imageData, 0, 0)
+  const url = canvas.toDataURL('image/png')
+  canvas.width = 0
+  canvas.height = 0
+  return url
 }

@@ -1,51 +1,164 @@
-import { makeAutoObservable, runInAction } from 'mobx'
+import { makeAutoObservable, observable, runInAction } from 'mobx'
 import base64 from 'licia/base64'
 import dataUrl from 'licia/dataUrl'
 import splitPath from 'licia/splitPath'
-import BaseStore from 'tinker-share/store/Base'
+import BaseStore, { storage } from 'tinker-share/store/Base'
 import { errorMessage, isOnline } from 'tinker-share/lib/util'
-import type { BgRemoverProgress, ModelSize } from './types'
-import { bytesToDataUrl, blobToDataUrl, toBlob, toPng } from './lib/image'
+import type { BgRemoverProgress, ModelSize, RemoveMode } from './types'
+import {
+  bytesToDataUrl,
+  blobToDataUrl,
+  imageDataToDataUrl,
+  loadImageData,
+  toBlob,
+  toPng,
+} from './lib/image'
 import { removeBackground } from './lib/removeBackground'
-import { pickImageFileWeb, saveBlobWeb } from './lib/util'
+import { MODEL_SIZES, MODES } from './lib/options'
+import {
+  applyChromaKey,
+  detectKeyColor,
+  hexToRgb,
+  restoreChromaOptions,
+  type ChromaKeyOptions,
+} from './lib/chromaKey'
+import {
+  afterPaint,
+  isAbortError,
+  pickImageFileWeb,
+  saveBlobWeb,
+  storedEnum,
+} from './lib/util'
+
+const STORAGE_MODE = 'mode'
+const STORAGE_MODEL = 'model'
+const STORAGE_CHROMA = 'chroma'
 
 class Store extends BaseStore {
   originalImage: string | null = null
   resultImage: string | null = null
   isProcessing = false
-  model: ModelSize = 'medium'
+  model: ModelSize = storedEnum(STORAGE_MODEL, MODEL_SIZES, 'medium')
+  mode: RemoveMode = storedEnum(STORAGE_MODE, MODES, 'ai')
+  chroma: ChromaKeyOptions = restoreChromaOptions(storage.get(STORAGE_CHROMA))
   originalName = ''
   progress: BgRemoverProgress | null = null
+  sourceImage: ImageData | null = null
+  isPickingColor = false
 
   constructor() {
     super()
-    makeAutoObservable(this)
+    makeAutoObservable(this, { sourceImage: observable.ref })
   }
 
-  get canRemove() {
-    return !!this.originalImage && !this.isProcessing && !this.resultImage
+  get canApply() {
+    return !!this.originalImage && !this.isProcessing
   }
 
   get displayImage() {
     return this.resultImage || this.originalImage
   }
 
-  setOriginalImage(dataUrl: string, name = '') {
+  async setOriginalImage(dataUrl: string, name = '') {
     this.originalImage = dataUrl
     this.resultImage = null
     this.originalName = name
+    this.sourceImage = await loadImageData(dataUrl)
   }
 
   setModel(model: ModelSize) {
     this.model = model
     this.resultImage = null
+    storage.set(STORAGE_MODEL, model)
   }
 
-  reset() {
-    this.originalImage = null
+  setMode(mode: RemoveMode) {
+    if (this.mode === mode) return
+    this.mode = mode
     this.resultImage = null
-    this.isProcessing = false
-    this.progress = null
+    this.isPickingColor = false
+    storage.set(STORAGE_MODE, mode)
+  }
+
+  updateChroma(patch: Partial<ChromaKeyOptions>) {
+    this.chroma = { ...this.chroma, ...patch }
+    storage.set(STORAGE_CHROMA, {
+      ...this.chroma,
+      keyColor: { ...this.chroma.keyColor },
+    })
+  }
+
+  autoDetectKeyColor() {
+    if (!this.sourceImage) return
+    this.updateChroma({ keyColor: detectKeyColor(this.sourceImage) })
+  }
+
+  setKeyColor(hex: string) {
+    this.updateChroma({ keyColor: hexToRgb(hex) })
+  }
+
+  /**
+   * Pick a color with the browser's own screen picker. Browsers without
+   * the EyeDropper API fall back to picking from the image itself.
+   */
+  async pickColorFromScreen() {
+    const Picker = window.EyeDropper
+    if (!Picker) {
+      this.togglePickColor()
+      return
+    }
+
+    try {
+      const result = await new Picker().open()
+      if (result.sRGBHex) this.setKeyColor(result.sRGBHex)
+    } catch (err) {
+      if (isAbortError(err)) return
+      this.togglePickColor()
+    }
+  }
+
+  togglePickColor() {
+    this.isPickingColor = !this.isPickingColor
+  }
+
+  pickKeyColorAt(x: number, y: number) {
+    const image = this.sourceImage
+    if (!image) return
+    const px = Math.min(image.width - 1, Math.max(0, Math.floor(x)))
+    const py = Math.min(image.height - 1, Math.max(0, Math.floor(y)))
+    const offset = (py * image.width + px) * 4
+    this.updateChroma({
+      keyColor: {
+        r: image.data[offset],
+        g: image.data[offset + 1],
+        b: image.data[offset + 2],
+      },
+    })
+    this.isPickingColor = false
+  }
+
+  async applyChromaKey() {
+    const image = this.sourceImage
+    if (!image || this.isProcessing) return
+
+    this.isProcessing = true
+
+    try {
+      // The solver blocks the main thread, so give the browser a frame to
+      // paint the loading overlay before the work starts.
+      await afterPaint()
+      const result = applyChromaKey(image, this.chroma)
+      const imageData = new ImageData(
+        new Uint8ClampedArray(result.data),
+        result.width,
+        result.height,
+      )
+      this.resultImage = imageDataToDataUrl(imageData)
+    } catch (err) {
+      console.error('Chroma key failed:', errorMessage(err))
+    } finally {
+      this.isProcessing = false
+    }
   }
 
   async removeBackground() {
@@ -75,7 +188,7 @@ class Store extends BaseStore {
     if (isOnline()) {
       const file = await pickImageFileWeb()
       if (!file) return
-      await this.loadImageFile(file)
+      await this.loadBytes(await file.arrayBuffer(), file.name, file.name)
       return
     }
 
@@ -89,12 +202,8 @@ class Store extends BaseStore {
     if (result.canceled || !result.filePaths.length) return
 
     const filePath = result.filePaths[0]
-    const fileName = splitPath(filePath).name
     const buffer = (await tinker.readFile(filePath)) as unknown as ArrayBuffer
-    this.setOriginalImage(
-      bytesToDataUrl(new Uint8Array(buffer), filePath),
-      fileName,
-    )
+    await this.loadBytes(buffer, filePath, splitPath(filePath).name)
   }
 
   async saveResult() {
@@ -124,14 +233,14 @@ class Store extends BaseStore {
   }
 
   async handleDrop(file: File) {
-    await this.loadImageFile(file)
+    await this.loadBytes(await file.arrayBuffer(), file.name, file.name)
   }
 
-  private async loadImageFile(file: File) {
-    const arrayBuffer = await file.arrayBuffer()
-    this.setOriginalImage(
-      bytesToDataUrl(new Uint8Array(arrayBuffer), file.name),
-      file.name,
+  /** `source` only provides the mime type, `name` is what the UI shows. */
+  private async loadBytes(buffer: ArrayBuffer, source: string, name: string) {
+    await this.setOriginalImage(
+      bytesToDataUrl(new Uint8Array(buffer), source),
+      name,
     )
   }
 }

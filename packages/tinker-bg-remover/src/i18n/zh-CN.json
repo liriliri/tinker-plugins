@@ -1,11 +1,24 @@
 {
+  "mode": "模式",
+  "mode_ai": "AI 抠图",
+  "mode_chroma": "绿幕抠图",
   "model": "模型",
   "openImage": "打开图片",
   "removeBackground": "去除背景",
+  "chromaRemove": "绿幕抠图",
   "save": "保存",
-  "reset": "重置",
   "dropHint": "拖拽图片到此处或点击打开",
   "model_small": "快速",
   "model_medium": "均衡",
-  "downloadingModel": "下载模型"
+  "downloadingModel": "下载模型",
+  "keyColor": "键控色",
+  "detectColor": "自动检测键控色",
+  "pickColor": "从屏幕取色",
+  "tolerance": "容差",
+  "softness": "边缘柔和",
+  "decontaminate": "去色边",
+  "spill": "溢色抑制",
+  "edgeRefine": "边缘优化",
+  "shrink": "边缘收缩",
+  "feather": "羽化"
 }

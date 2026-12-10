@@ -1,3 +1,35 @@
+import { storage } from 'tinker-share/store/Base'
+
+/**
+ * Yield until the browser has painted. A loading overlay raised right before a
+ * blocking computation is invisible otherwise, because the paint would only
+ * happen after the main thread is released.
+ */
+export function afterPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve, 0))
+    // A hidden tab never fires rAF, so keep a timer as a fallback.
+    setTimeout(resolve, 100)
+  })
+}
+
+/** Read one of a fixed set of values from persistent storage. */
+export function storedEnum<T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  const value = storage.get(key)
+  return typeof value === 'string' && allowed.includes(value as T)
+    ? (value as T)
+    : fallback
+}
+
+/** The native screen picker reports a cancelled pick as an abort. */
+export function isAbortError(err: unknown): boolean {
+  return (err as { name?: string })?.name === 'AbortError'
+}
+
 interface WritableFileStream {
   write(data: Blob): Promise<void>
   close(): Promise<void>
@@ -46,7 +78,8 @@ export async function saveBlobWeb(blob: Blob, filename: string): Promise<void> {
       await writable.close()
       return
     } catch (err) {
-      // 用户取消 → 不做处理;其它失败(如缺少用户手势)→ 回落到直接下载
+      // A cancelled pick needs no handling; any other failure (a missing
+      // user gesture, for one) falls back to a direct download.
       if ((err as Error).name === 'AbortError') return
     }
   }

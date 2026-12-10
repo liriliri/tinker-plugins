@@ -1,6 +1,6 @@
 {
   "name": "tinker-bg-remover",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Remove image backgrounds locally with AI",
   "files": [
     "dist/",
@@ -28,7 +28,7 @@
     "locales": {
       "zh-CN": {
         "name": "抠图",
-        "description": "使用 AI 在本地移除图片背景"
+        "description": "使用 AI 或绿幕抠图在本地移除图片背景"
       }
     }
   },
