@@ -1,3 +1,5 @@
+import toNum from 'licia/toNum'
+
 export const tw = {
   appBg: 'bg-slate-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100',
   waitingRing: 'border-cyan-400',
@@ -11,6 +13,13 @@ export const tw = {
 }
 
 export const CONNECTED_GLOW = '0 0 6px rgba(52,211,153,0.8)'
+
+function readCssNumber(name: string, fallback: number) {
+  const value = toNum(
+    getComputedStyle(document.documentElement).getPropertyValue(name),
+  )
+  return value || fallback
+}
 
 export const colors = {
   accent: 'var(--gp-accent)',
@@ -27,22 +36,20 @@ export const colors = {
   dotColor: 'var(--gp-dot-color)',
   clearBtnText: 'var(--gp-clear-btn-text)',
   clearBtnBorder: 'var(--gp-clear-btn-border)',
-  stickAlpha: (alpha: number) => {
-    const mul = Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(
-        '--gp-stick-alpha-mul',
-      ),
-    )
-    return `rgba(var(--gp-accent-rgb), ${alpha * (mul || 0.5)})`
-  },
-  triggerAlpha: (alpha: number) => {
-    const mul = Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(
-        '--gp-trigger-alpha-mul',
-      ),
-    )
-    return `rgba(var(--gp-accent-rgb), ${alpha * (mul || 0.6)})`
-  },
+  overlay: 'var(--gp-overlay)',
+  stickAlpha: (alpha: number) =>
+    `rgba(var(--gp-accent-rgb), ${
+      alpha * readCssNumber('--gp-stick-alpha-mul', 0.5)
+    })`,
+  triggerAlpha: (alpha: number) =>
+    `rgba(var(--gp-accent-rgb), ${
+      alpha * readCssNumber('--gp-trigger-alpha-mul', 0.6)
+    })`,
+}
+
+export const panelStyle = {
+  background: colors.panelBg,
+  border: `1px solid ${colors.panelBorder}`,
 }
 
 export const BUTTON_COLORS: Record<

@@ -21,6 +21,7 @@ export interface GamepadState {
   optionsPressed: boolean
   connected: boolean
   id: string
+  mapping: string
   axes: number[]
   buttonValues: number[]
 }

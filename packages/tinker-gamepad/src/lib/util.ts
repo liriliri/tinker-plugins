@@ -27,15 +27,19 @@ export function readGamepadState(gpad: Gamepad): GamepadState {
     optionsPressed: b[9]?.pressed ?? false,
     connected: true,
     id: gpad.id,
+    mapping: gpad.mapping ?? '',
     axes: toArr(gpad.axes),
     buttonValues: map(toArr(b), (btn) => btn.value),
   }
 }
 
-export function renderPath(points: [number, number][]) {
-  return map(points, ([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ')
+export function renderPath(points: [number, number][], yFactor = 1) {
+  return map(
+    points,
+    ([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y * yFactor}`,
+  ).join(' ')
 }
 
-export function stickVisualY(y: number) {
-  return -y
+export function stickVisualY(y: number, yFactor: number) {
+  return yFactor * y
 }

@@ -7,6 +7,7 @@ import type { GamepadState } from '../types'
 
 interface AxesSVGProps {
   state: GamepadState
+  yFactor: number
 }
 
 const MAX_POINTS = 300
@@ -16,10 +17,7 @@ function useStickPath(x: number, y: number) {
   const [path, setPath] = useState<[number, number][]>([])
   useEffect(() => {
     setPath((prev) => {
-      const updated: [number, number][] = [
-        ...prev,
-        [x * RADIUS, stickVisualY(y) * RADIUS],
-      ]
+      const updated: [number, number][] = [...prev, [x * RADIUS, y * RADIUS]]
       return updated.length > MAX_POINTS ? slice(updated, -MAX_POINTS) : updated
     })
   }, [x, y])
@@ -30,6 +28,7 @@ interface StickViewProps {
   cx: number
   x: number
   y: number
+  yFactor: number
   pressed: boolean
   path: [number, number][]
   accent: string
@@ -41,6 +40,7 @@ function StickView({
   cx,
   x,
   y,
+  yFactor,
   pressed,
   path,
   accent,
@@ -48,7 +48,7 @@ function StickView({
   dotColor,
 }: StickViewProps) {
   const px = x * RADIUS
-  const py = stickVisualY(y) * RADIUS
+  const py = stickVisualY(y, yFactor) * RADIUS
   return (
     <g transform={`translate(${cx} ${RADIUS}) scale(0.95,0.95)`}>
       <circle
@@ -76,7 +76,7 @@ function StickView({
         strokeWidth="1"
       />
       <path
-        d={renderPath(path)}
+        d={renderPath(path, yFactor)}
         fill="none"
         stroke={accent}
         strokeWidth="1.5"
@@ -103,7 +103,7 @@ function StickView({
   )
 }
 
-export function AxesSVG({ state }: AxesSVGProps) {
+export function AxesSVG({ state, yFactor }: AxesSVGProps) {
   const { t } = useTranslation()
   const { path: leftPath, clear: clearLeft } = useStickPath(
     state.leftX,
@@ -149,6 +149,7 @@ export function AxesSVG({ state }: AxesSVGProps) {
           cx={78.5}
           x={state.leftX}
           y={state.leftY}
+          yFactor={yFactor}
           pressed={state.l3Pressed}
           path={leftPath}
           accent={colors.accent}
@@ -159,6 +160,7 @@ export function AxesSVG({ state }: AxesSVGProps) {
           cx={258.5}
           x={state.rightX}
           y={state.rightY}
+          yFactor={yFactor}
           pressed={state.r3Pressed}
           path={rightPath}
           accent={colors.accent}

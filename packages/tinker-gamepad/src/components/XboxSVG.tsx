@@ -1,12 +1,14 @@
+import clamp from 'licia/clamp'
 import { stickVisualY } from '../lib/util'
 import { colors, ABXY_COLORS } from '../theme'
 import type { GamepadState } from '../types'
 
 interface XboxSVGProps {
   state: GamepadState
+  yFactor: number
 }
 
-export function XboxSVG({ state }: XboxSVGProps) {
+export function XboxSVG({ state, yFactor }: XboxSVGProps) {
   const {
     leftX,
     leftY,
@@ -37,7 +39,7 @@ export function XboxSVG({ state }: XboxSVGProps) {
   const stickFill = (x: number, y: number, pressed: boolean) => {
     if (pressed) return accent
     if (Math.abs(x) > 0.1 || Math.abs(y) > 0.1) {
-      const alpha = Math.min(Math.abs(x) + Math.abs(y), 0.9)
+      const alpha = clamp(Math.abs(x) + Math.abs(y), 0, 0.9)
       return colors.stickAlpha(alpha)
     }
     return bodyFill
@@ -119,7 +121,7 @@ export function XboxSVG({ state }: XboxSVGProps) {
 
           <circle
             cx={142 + leftX * 19}
-            cy={210.8 + stickVisualY(leftY) * 19}
+            cy={210.8 + stickVisualY(leftY, yFactor) * 19}
             r="30"
             strokeWidth={l3Pressed ? '4' : '2'}
             stroke={l3Pressed ? accent : bodyStroke}
@@ -183,7 +185,7 @@ export function XboxSVG({ state }: XboxSVGProps) {
 
           <circle
             cx={365.2 + rightX * 19}
-            cy={300.8 + stickVisualY(rightY) * 19}
+            cy={300.8 + stickVisualY(rightY, yFactor) * 19}
             r="30"
             strokeWidth={r3Pressed ? '4' : '2'}
             stroke={r3Pressed ? accent : bodyStroke}

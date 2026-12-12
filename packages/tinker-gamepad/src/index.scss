@@ -15,6 +15,7 @@
     transparent 1px
   );
   --gp-axis-bar: rgba(0, 0, 0, 0.08);
+  --gp-overlay: rgba(0, 0, 0, 0.45);
   --gp-btn-unpressed: #a1a1aa;
   --gp-xbox-body: #eff0f8;
   --gp-xbox-stroke: #9898be;
@@ -40,6 +41,7 @@ html.dark {
     transparent 1px
   );
   --gp-axis-bar: rgba(255, 255, 255, 0.06);
+  --gp-overlay: rgba(0, 0, 0, 0.65);
   --gp-btn-unpressed: #52525b;
   --gp-xbox-body: #18182a;
   --gp-xbox-stroke: #35355a;

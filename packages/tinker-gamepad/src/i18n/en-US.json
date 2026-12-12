@@ -8,5 +8,11 @@
   "leftY": "Left Y",
   "rightX": "Right X",
   "rightY": "Right Y",
-  "clearPaths": "CLEAR PATHS"
+  "clearPaths": "CLEAR PATHS",
+  "axisLabel": "Axis",
+  "mappingStandard": "STANDARD",
+  "mappingRaw": "RAW",
+  "calibrateTitle": "AUTO-DETECT STICK DIRECTION",
+  "calibrateHint": "Push the left stick fully up and hold for about 1 second",
+  "calibrateSkip": "SKIP"
 }
