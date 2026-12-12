@@ -1,6 +1,6 @@
 {
   "name": "tinker-gamepad",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Test and visualize gamepad inputs",
   "files": [
     "dist/",

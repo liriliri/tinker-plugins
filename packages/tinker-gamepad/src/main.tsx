@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import className from 'licia/className'
 import contain from 'licia/contain'
@@ -11,16 +11,9 @@ import trim from 'licia/trim'
 import renderApp from 'tinker-share/lib/renderApp'
 import { XboxSVG } from './components/XboxSVG'
 import { AxesSVG } from './components/AxesSVG'
-import { YAxisCalibration } from './components/YAxisCalibration'
 import './store'
 import { colors, tw, panelStyle, BUTTON_COLORS, CONNECTED_GLOW } from './theme'
-import { readGamepadState } from './lib/util'
-import {
-  isStandardMapping,
-  loadYFactor,
-  resolveYFactor,
-  saveYFactor,
-} from './lib/axis'
+import { isStandardMapping, readGamepadState } from './lib/util'
 import type { GamepadState } from './types'
 import enUS from './i18n/en-US.json'
 import zhCN from './i18n/zh-CN.json'
@@ -102,10 +95,7 @@ function Gamepad() {
   const [state, setState] = useState<GamepadState>(DEFAULT_STATE)
   const [connectedIndices, setConnectedIndices] = useState<number[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
-  const [yFactor, setYFactor] = useState(1)
-  const [calibrating, setCalibrating] = useState(false)
   const stateHashRef = useRef('')
-  const deviceKeyRef = useRef('')
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -125,20 +115,7 @@ function Gamepad() {
       if (!gpad || !gpad.connected || !gpad.buttons) {
         setState((s) => (s.connected ? DEFAULT_STATE : s))
         stateHashRef.current = ''
-        deviceKeyRef.current = ''
         return
-      }
-
-      // The browser renegotiates the mapping when the device re-enumerates, so
-      // the stick sign has to be resolved again whenever that changes.
-      const deviceKey = `${gpad.id}::${gpad.mapping}`
-      if (deviceKey !== deviceKeyRef.current) {
-        deviceKeyRef.current = deviceKey
-        const calibrated = isStandardMapping(gpad.mapping)
-          ? null
-          : loadYFactor(gpad.id)
-        setYFactor(resolveYFactor(gpad.mapping, calibrated))
-        setCalibrating(!isStandardMapping(gpad.mapping) && calibrated === null)
       }
 
       const next = readGamepadState(gpad)
@@ -154,17 +131,6 @@ function Gamepad() {
     }, 10)
     return () => clearInterval(interval)
   }, [selectedIndex])
-
-  const handleDetected = useCallback(
-    (factor: number) => {
-      if (state.id) saveYFactor(state.id, factor)
-      setYFactor(factor)
-      setCalibrating(false)
-    },
-    [state.id],
-  )
-
-  const handleSkip = useCallback(() => setCalibrating(false), [])
 
   if (connectedIndices.length === 0) {
     return (
@@ -386,20 +352,12 @@ function Gamepad() {
         </div>
 
         <div className="flex-1 flex flex-col items-center justify-center gap-2 min-w-0 overflow-auto">
-          <XboxSVG state={state} yFactor={yFactor} />
+          <XboxSVG state={state} />
           <div className="-mt-4">
-            <AxesSVG state={state} yFactor={yFactor} />
+            <AxesSVG state={state} />
           </div>
         </div>
       </div>
-
-      {calibrating && state.axes.length > 1 ? (
-        <YAxisCalibration
-          value={state.axes[1]}
-          onDetected={handleDetected}
-          onSkip={handleSkip}
-        />
-      ) : null}
     </div>
   )
 }

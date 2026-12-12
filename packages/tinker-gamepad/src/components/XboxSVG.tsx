@@ -1,14 +1,12 @@
 import clamp from 'licia/clamp'
-import { stickVisualY } from '../lib/util'
 import { colors, ABXY_COLORS } from '../theme'
 import type { GamepadState } from '../types'
 
 interface XboxSVGProps {
   state: GamepadState
-  yFactor: number
 }
 
-export function XboxSVG({ state, yFactor }: XboxSVGProps) {
+export function XboxSVG({ state }: XboxSVGProps) {
   const {
     leftX,
     leftY,
@@ -121,7 +119,7 @@ export function XboxSVG({ state, yFactor }: XboxSVGProps) {
 
           <circle
             cx={142 + leftX * 19}
-            cy={210.8 + stickVisualY(leftY, yFactor) * 19}
+            cy={210.8 + leftY * 19}
             r="30"
             strokeWidth={l3Pressed ? '4' : '2'}
             stroke={l3Pressed ? accent : bodyStroke}
@@ -185,7 +183,7 @@ export function XboxSVG({ state, yFactor }: XboxSVGProps) {
 
           <circle
             cx={365.2 + rightX * 19}
-            cy={300.8 + stickVisualY(rightY, yFactor) * 19}
+            cy={300.8 + rightY * 19}
             r="30"
             strokeWidth={r3Pressed ? '4' : '2'}
             stroke={r3Pressed ? accent : bodyStroke}

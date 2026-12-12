@@ -2,6 +2,17 @@ import map from 'licia/map'
 import toArr from 'licia/toArr'
 import type { GamepadState } from '../types'
 
+const STANDARD_MAPPING = 'standard'
+
+/**
+ * The browser applied the W3C standard layout. Its Y axis reports up as
+ * negative, which already matches screen coordinates, so axes are drawn from
+ * the raw values without a sign flip.
+ */
+export function isStandardMapping(mapping: string) {
+  return mapping === STANDARD_MAPPING
+}
+
 export function readGamepadState(gpad: Gamepad): GamepadState {
   const b = gpad.buttons
   return {
@@ -33,13 +44,6 @@ export function readGamepadState(gpad: Gamepad): GamepadState {
   }
 }
 
-export function renderPath(points: [number, number][], yFactor = 1) {
-  return map(
-    points,
-    ([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y * yFactor}`,
-  ).join(' ')
-}
-
-export function stickVisualY(y: number, yFactor: number) {
-  return yFactor * y
+export function renderPath(points: [number, number][]) {
+  return map(points, ([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ')
 }

@@ -11,8 +11,5 @@
   "clearPaths": "清除轨迹",
   "axisLabel": "轴",
   "mappingStandard": "标准",
-  "mappingRaw": "原始",
-  "calibrateTitle": "自动检测摇杆方向",
-  "calibrateHint": "请把左摇杆向上推到底，保持约 1 秒",
-  "calibrateSkip": "跳过"
+  "mappingRaw": "原始"
 }
