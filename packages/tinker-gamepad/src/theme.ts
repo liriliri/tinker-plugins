@@ -36,7 +36,6 @@ export const colors = {
   dotColor: 'var(--gp-dot-color)',
   clearBtnText: 'var(--gp-clear-btn-text)',
   clearBtnBorder: 'var(--gp-clear-btn-border)',
-  overlay: 'var(--gp-overlay)',
   stickAlpha: (alpha: number) =>
     `rgba(var(--gp-accent-rgb), ${
       alpha * readCssNumber('--gp-stick-alpha-mul', 0.5)
