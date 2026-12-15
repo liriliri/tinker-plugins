@@ -18,7 +18,7 @@ A background removal plugin for [TINKER](https://github.com/liriliri/tinker), po
 
 ## Installation
 
-Play directly in [browser](https://tinker.lirilili.io/plugins/bg-remover), or install via TINKER: download from `https://tinker.lirilili.io/`, then run `npm i -g tinker-bg-remover`.
+Play directly in [browser](https://tinker.liriliri.io/plugins/bg-remover), or install via TINKER: download from `https://tinker.liriliri.io/`, then run `npm i -g tinker-bg-remover`.
 
 ## Usage
 

@@ -1,6 +1,6 @@
 {
   "name": "tinker-bg-remover",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Remove image backgrounds locally with AI",
   "files": [
     "dist/",
