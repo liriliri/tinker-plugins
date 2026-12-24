@@ -1,0 +1,18 @@
+{
+  "title": "DeepSeek Harness",
+  "checking": "正在检查 DeepSeek Harness…",
+  "installing": "正在安装 {{package}}…",
+  "installingHint": "尚未安装 DeepSeek Harness，正在执行 npm install -g {{package}}。",
+  "starting": "正在启动 dsh web…",
+  "startingHint": "等待本地服务就绪。",
+  "stopped": "服务已停止",
+  "stoppedHint": "dsh web 进程已退出。",
+  "error": "出错了",
+  "retry": "重试",
+  "restart": "重启服务",
+  "reinstall": "重新安装",
+  "openInBrowser": "在浏览器中打开",
+  "copyUrl": "复制地址",
+  "working": "处理中…",
+  "urlCopied": "地址已复制"
+}

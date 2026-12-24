@@ -1,0 +1,42 @@
+{
+  "name": "tinker-deepseek-harness",
+  "version": "0.1.0",
+  "description": "Run the DeepSeek Harness (dsh) web UI inside Tinker",
+  "files": [
+    "dist/",
+    "icon.png"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liriliri/tinker-plugins.git"
+  },
+  "scripts": {
+    "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:preload\"",
+    "dev:renderer": "vite build --watch",
+    "dev:preload": "vite build --watch --config vite.preload.ts",
+    "build": "concurrently \"npm run build:renderer\" \"npm run build:preload\"",
+    "build:renderer": "vite build",
+    "build:preload": "vite build --config vite.preload.ts",
+    "format": "prettier \"src/**/*.{ts,tsx,scss}\" \"*.{html,json,js,ts}\" --write"
+  },
+  "keywords": [
+    "tinker",
+    "deepseek",
+    "dsh",
+    "harness",
+    "agent"
+  ],
+  "tinker": {
+    "name": "DeepSeek Harness",
+    "category": "dev",
+    "main": "dist/renderer/index.html",
+    "preload": "dist/preload/index.js",
+    "icon": "icon.png",
+    "locales": {
+      "zh-CN": {
+        "name": "DeepSeek Harness",
+        "description": "在 Tinker 内运行 DeepSeek Harness (dsh) Web 界面"
+      }
+    }
+  }
+}

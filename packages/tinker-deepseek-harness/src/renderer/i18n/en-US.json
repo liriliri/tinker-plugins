@@ -1,0 +1,18 @@
+{
+  "title": "DeepSeek Harness",
+  "checking": "Checking for DeepSeek Harness…",
+  "installing": "Installing {{package}}…",
+  "installingHint": "DeepSeek Harness is not installed. Running npm install -g {{package}}.",
+  "starting": "Starting dsh web…",
+  "startingHint": "Waiting for the local server to come up.",
+  "stopped": "Server stopped",
+  "stoppedHint": "The dsh web process is no longer running.",
+  "error": "Something went wrong",
+  "retry": "Retry",
+  "restart": "Restart server",
+  "reinstall": "Reinstall",
+  "openInBrowser": "Open in browser",
+  "copyUrl": "Copy URL",
+  "working": "Working…",
+  "urlCopied": "URL copied"
+}
