@@ -3,6 +3,7 @@ import extractUrls from 'licia/extractUrls'
 import isStrBlank from 'licia/isStrBlank'
 import isWindows from 'licia/isWindows'
 import type { DshServer } from '../common/types'
+import { spawnCommand } from './command'
 
 const START_TIMEOUT = 60000
 
@@ -77,7 +78,7 @@ export function stopDshServer() {
 function spawnDsh(binPath: string): ChildProcess {
   const args = ['web', '--no-open', '--port', '0']
   if (isWindows) {
-    return spawn(binPath, args, {
+    return spawnCommand(binPath, args, {
       env: process.env,
       windowsHide: true,
     })

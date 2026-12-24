@@ -1,12 +1,9 @@
-import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { promisify } from 'node:util'
 import isWindows from 'licia/isWindows'
 import { DSH_PACKAGE } from '../common/constants'
 import type { DshInfo } from '../common/types'
-
-const execFileAsync = promisify(execFile)
+import { execCommand, spawnCommand } from './command'
 
 const BIN_NAMES = isWindows ? ['dsh.cmd', 'dsh.exe', 'dsh'] : ['dsh']
 
@@ -41,7 +38,7 @@ function findBinary(dirs: string[]) {
 async function npmGlobalBinDirs() {
   const dirs: string[] = []
   try {
-    const { stdout } = await execFileAsync(npmBin(), ['prefix', '-g'], {
+    const { stdout } = await execCommand(npmBin(), ['prefix', '-g'], {
       encoding: 'utf8',
       timeout: 20000,
       windowsHide: true,
@@ -69,7 +66,7 @@ export async function getDshInfo(): Promise<DshInfo> {
 
   let version = ''
   try {
-    const { stdout } = await execFileAsync(binPath, ['--version'], {
+    const { stdout } = await execCommand(binPath, ['--version'], {
       encoding: 'utf8',
       timeout: 20000,
       windowsHide: true,
@@ -83,8 +80,7 @@ export async function getDshInfo(): Promise<DshInfo> {
 
 export function installDsh(onLog: (line: string) => void): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(npmBin(), ['install', '-g', DSH_PACKAGE], {
-      shell: isWindows,
+    const child = spawnCommand(npmBin(), ['install', '-g', DSH_PACKAGE], {
       env: process.env,
       windowsHide: true,
     })
